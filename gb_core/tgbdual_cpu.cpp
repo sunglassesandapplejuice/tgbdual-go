@@ -280,6 +280,9 @@ void cpu::restore_state_ex(int *dat)
 
 byte cpu::read_direct(word adr)
 {
+#ifdef SM83_TEST
+	return sm83_memory[adr];
+#else
 	if (boot_rom_mapped && boot_rom) {
 		if (adr < 0x100)
 			return boot_rom[adr];
@@ -288,7 +291,6 @@ byte cpu::read_direct(word adr)
 		    adr < (word)boot_rom_size)
 			return boot_rom[adr];
 	}
-
 	switch(adr>>13){
 	case 0:
 	case 1:
@@ -327,10 +329,14 @@ byte cpu::read_direct(word adr)
 			return io_read(adr);//I/O
 	}
 	return 0;
+#endif
 }
 
 void cpu::write(word adr,byte dat)
 {
+#ifdef SM83_TEST
+	sm83_memory[adr]=dat;
+#else
 	switch(adr>>13){
 	case 0:
 	case 1:
@@ -372,6 +378,7 @@ void cpu::write(word adr,byte dat)
 			io_write(adr,dat);//I/O
 		break;
 	}
+#endif
 }
 
 byte cpu::io_read(word adr)

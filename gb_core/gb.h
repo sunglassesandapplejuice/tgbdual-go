@@ -649,6 +649,9 @@ public:
 
 	int get_clock() { return total_clock; }
 	bool get_speed() { return speed; }
+#ifdef SM83_TEST
+	byte *get_sm83_memory() { return sm83_memory; }
+#endif
 
 	bool *get_halt() { return &halt; }
 
@@ -673,6 +676,9 @@ private:
 
 	gb *ref_gb;
 	cpu_regs regs;
+#ifdef SM83_TEST
+	byte sm83_memory[0x10000];
+#endif
 
 #ifndef TARGET_GNW
 	byte ram[0x2000*4];

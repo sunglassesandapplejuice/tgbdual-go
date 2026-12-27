@@ -628,3 +628,35 @@ clean:
 
 .PHONY: clean
 endif
+
+SM83_REVISION ?= f9c30210245dd691661db39f5ace022c465ecc2f
+SM83_CACHE_DIR ?= build/sm83-suite
+SM83_TEST_BUILD ?= build/sm83
+SM83_ARCHIVE := $(SM83_CACHE_DIR)/sm83-$(SM83_REVISION).tar.gz
+SM83_SUITE_DIR ?= $(SM83_CACHE_DIR)/suite-$(SM83_REVISION)
+SM83_SUITE_STAMP := $(SM83_SUITE_DIR)/.complete
+SM83_TEST_BIN := $(SM83_TEST_BUILD)/sm83_test
+SM83_TEST_SOURCES := \
+	tests/sm83/runner.cpp \
+	tests/sm83/test_gb.cpp \
+	gb_core/tgbdual_cpu.cpp \
+	gb_core/tgbdual_rom.cpp
+SM83_TEST_CXXFLAGS := -std=c++17 -O2 -Wall -Wextra -DSM83_TEST -DCHEAT_CODES=0 -Igb_core
+
+.PHONY: test-sm83
+test-sm83: $(SM83_SUITE_STAMP) $(SM83_TEST_BIN)
+	$(SM83_TEST_BIN) "$(SM83_SUITE_DIR)"
+
+$(SM83_ARCHIVE):
+	mkdir -p "$(SM83_CACHE_DIR)"
+	curl -fL --retry 3 "https://github.com/SingleStepTests/sm83/archive/$(SM83_REVISION).tar.gz" -o "$@.tmp"
+	mv "$@.tmp" "$@"
+
+$(SM83_SUITE_STAMP): $(SM83_ARCHIVE)
+	mkdir -p "$(SM83_SUITE_DIR)"
+	tar -xzf "$(SM83_ARCHIVE)" -C "$(SM83_SUITE_DIR)" --strip-components=1
+	touch "$@"
+
+$(SM83_TEST_BIN): $(SM83_TEST_SOURCES) gb_core/gb.h gb_core/gb_types.h gb_core/renderer.h gb_core/serializer.h gb_core/op_normal.h gb_core/op_cb.h
+	mkdir -p $(SM83_TEST_BUILD)
+	$(CXX) $(SM83_TEST_CXXFLAGS) $(SM83_TEST_SOURCES) -o $@
