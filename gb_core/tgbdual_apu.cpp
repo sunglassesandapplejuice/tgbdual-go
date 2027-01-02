@@ -68,17 +68,11 @@ void apu::write(word adr,byte dat,int clock)
 
 	snd->mem[adr-0xFF10]=dat;
 
+	if (snd->que_count==apu_snd::QUE_SIZE)
+		snd->flush_que();
 	snd->write_que[snd->que_count].adr=adr;
 	snd->write_que[snd->que_count].dat=dat;
 	snd->write_que[snd->que_count++].clock=clock;
-
-#ifndef TARGET_GNW
-	if (snd->que_count>=0x10000)
-		snd->que_count=0xffff;
-#else
-	if (snd->que_count>=0x100)
-		snd->que_count=0xff;
-#endif
 
 	snd->process(adr,dat);
 
@@ -499,6 +493,21 @@ inline short apu_snd::noi_produce(int freq)
  	return ret;
 }
 
+/* Queue full: apply the writes to the render state now. Their timing within the
+ * frame is lost, but no register write is. */
+void apu_snd::flush_que()
+{
+	memcpy(&stat_tmp,&stat,sizeof(stat));
+	memcpy(&stat,&stat_cpy,sizeof(stat));
+
+	for (int i=0;i<que_count;i++)
+		process(write_que[i].adr,write_que[i].dat);
+	que_count=0;
+
+	memcpy(&stat_cpy,&stat,sizeof(stat));
+	memcpy(&stat,&stat_tmp,sizeof(stat));
+}
+
 void apu_snd::update()
 {
 	static int counter=0;
@@ -581,19 +590,9 @@ void apu_snd::render(short *buf,int sample)
 	for (int i=0;i<sample;i++){
 		now_time=bef_clock+(now_clock-bef_clock)*i/sample;
 
-#ifndef TARGET_GNW
-		if ((cur!=0x10000)&&(now_time>write_que[cur].clock)&&(que_count)){
-#else
-		if ((cur!=0x100)&&(now_time>write_que[cur].clock)&&(que_count)){
-#endif
+		if ((cur<que_count)&&(now_time>write_que[cur].clock)){
 			process(write_que[cur].adr,write_que[cur].dat);
 			cur++;
-			if (cur>=que_count)
-#ifndef TARGET_GNW
-				cur=0x10000;
-#else
-				cur=0x100;
-#endif
 		}
 
 		tmp_l=tmp_r=0;

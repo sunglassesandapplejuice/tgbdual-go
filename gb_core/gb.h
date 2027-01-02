@@ -470,6 +470,7 @@ public:
 	void serialize(serializer &s);
 private:
 	void process(word adr,byte dat);
+	void flush_que();
 	void update();
 	short sq1_produce(int freq);
 	short sq2_produce(int freq);
@@ -479,10 +480,11 @@ private:
 	apu_stat stat;
 	apu_stat stat_cpy,stat_tmp;
 #ifndef TARGET_GNW
-	apu_que write_que[0x10000];
+	static const int QUE_SIZE=0x10000;
 #else
-	apu_que write_que[0x100];
+	static const int QUE_SIZE=0x300;
 #endif
+	apu_que write_que[QUE_SIZE];
 	int que_count;
 	int bef_clock;
 	apu *ref_apu;
